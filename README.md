@@ -33,6 +33,14 @@ USACUCAR2000\svc_giautomacao
    - A aplicação pode rodar de forma independente via FastAPI na porta `8000`, servindo os arquivos compilados do React em `frontend/dist`.
    - Inclui arquivo de configuração pronto para o **Nginx** (`nginx/excel_automation.conf`) na porta `80`.
 
+8. **Notificações WhatsApp (Evolution API)**:
+   - Agenda global de contatos (pessoas e grupos), com importação dos grupos da instância.
+   - Por planilha, o administrador cria **N mensagens**, cada uma com **seus próprios destinatários** (um Excel pode gerar N arquivos para N públicos).
+   - Cada mensagem é montada em blocos ordenados: **texto**, **imagem** e **PDF** (caminho do arquivo salvo pela macro + legenda opcional). É possível duplicar uma mensagem para reaproveitar a estrutura.
+   - Variáveis no texto/legenda: `{job}`, `{data}`, `{hora}`, `{duracao}`.
+   - Disparo automático **somente após execução bem-sucedida**, numa thread própria (não atrasa a fila do Excel). Arquivo ausente é ignorado com aviso; arquivo não modificado durante a execução é enviado com aviso de possível desatualização.
+   - Teste por mensagem ou de todas, e histórico de envios por mensagem/destinatário (aba **WhatsApp**, apenas ADMIN).
+
 ---
 
 ## Estrutura do Projeto
@@ -46,7 +54,8 @@ ExcelAutomationVM/
 │   │   │   ├── routes_executions.py # Histórico de execuções
 │   │   │   ├── routes_alerts.py     # Alertas de sobreposição e conflito
 │   │   │   ├── routes_logs.py       # Streaming SSE de logs
-│   │   │   └── routes_system.py     # Status da fila e saúde do sistema
+│   │   │   ├── routes_system.py     # Status da fila e saúde do sistema
+│   │   │   └── routes_whatsapp.py   # Contatos, mensagens por job e envios WhatsApp
 │   │   ├── core/                    # Configurações, modelos e SQLite
 │   │   │   ├── config.py
 │   │   │   ├── database.py
@@ -56,7 +65,10 @@ ExcelAutomationVM/
 │   │   │   ├── worker_queue.py      # Fila serializada (Lock global = 1)
 │   │   │   ├── scheduler_service.py # APScheduler dinâmico
 │   │   │   ├── conflict_detector.py # Algoritmo de sobreposição e auto-pause
-│   │   │   └── dynamic_runner.py    # Executor dinâmico integrado a COM
+│   │   │   ├── dynamic_runner.py    # Executor dinâmico integrado a COM
+│   │   │   └── notification_dispatcher.py # Fila/thread de envio das notificações WhatsApp
+│   │   ├── services/
+│   │   │   └── evolution_client.py  # Cliente HTTP da Evolution API
 │   │   └── main.py                  # Aplicação FastAPI
 │   └── tests/                       # Testes unitários e de integração
 ├── frontend/                        # Interface React + TypeScript + Vite
@@ -91,6 +103,11 @@ A aplicação lê automaticamente as configurações do arquivo [.env](file:///c
 | `LDAP_BASE_DN` | `DC=usacucar,DC=com,DC=br` | Base DN corporativo para pesquisas no AD |
 | `INITIAL_ADMIN_USER` | `joaoribeiro` | Usuário de rede que assume o perfil de Administrador no primeiro acesso (bootstrap) |
 | `JWT_EXPIRATION_HOURS` | `8` | Tempo de validade do token de sessão de cada usuário |
+| `EVO_API_URL` | *(vazio)* | URL base da Evolution API (ex: `http://10.1.0.245:8080`). Vazio desabilita o WhatsApp |
+| `EVO_API_INSTANCE` | *(vazio)* | Nome da instância do WhatsApp na Evolution API |
+| `EVO_API_TOKEN` | *(vazio)* | API key enviada no cabeçalho `apikey` |
+| `EVO_API_TIMEOUT` | `60` | Timeout (s) das chamadas à Evolution API (envio de anexos grandes) |
+| `EVO_SEND_DELAY_SECONDS` | `1.0` | Intervalo entre mensagens consecutivas, para evitar bloqueio por spam |
 
 ---
 

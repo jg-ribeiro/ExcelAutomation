@@ -113,3 +113,92 @@ export interface LogEntry {
   name: string;
   message: string;
 }
+
+// ==========================================
+// WhatsApp (Evolution API)
+// ==========================================
+
+export type WhatsAppContactKind = 'person' | 'group';
+
+export interface WhatsAppContact {
+  id: number;
+  name: string;
+  kind: WhatsAppContactKind;
+  number: string;
+  is_active: boolean;
+  created_at?: string | null;
+}
+
+export interface WhatsAppContactInput {
+  name: string;
+  kind: WhatsAppContactKind;
+  number: string;
+  is_active?: boolean;
+}
+
+export type NotificationItemType = 'text' | 'image' | 'document';
+
+export interface NotificationItem {
+  id?: number;
+  position?: number;
+  item_type: NotificationItemType;
+  content: string;
+  caption?: string | null;
+}
+
+export interface NotificationMessage {
+  id?: number;
+  position?: number;
+  name?: string | null;
+  contact_ids: number[];
+  items: NotificationItem[];
+}
+
+export interface JobNotification {
+  job_id: number;
+  job_name: string;
+  is_enabled: boolean;
+  messages: NotificationMessage[];
+}
+
+export interface JobNotificationInput {
+  is_enabled: boolean;
+  messages: NotificationMessage[];
+}
+
+export interface NotificationDispatch {
+  id: number;
+  job_id: number;
+  job_name?: string | null;
+  execution_id?: number | null;
+  message_id?: number | null;
+  message_name?: string | null;
+  contact_id?: number | null;
+  contact_name?: string | null;
+  status: 'sent' | 'partial' | 'failed' | 'skipped';
+  detail?: string | null;
+  created_at: string;
+}
+
+export interface WhatsAppStatus {
+  enabled: boolean;
+  api_url?: string | null;
+  instance?: string | null;
+  api_version?: string | null;
+  connection_state?: string | null;
+  error?: string | null;
+}
+
+export interface WhatsAppGroup {
+  id: string;
+  subject: string;
+  size?: number | null;
+}
+
+export interface PathCheck {
+  path: string;
+  exists: boolean;
+  size_bytes?: number | null;
+  modified_at?: string | null;
+  error?: string | null;
+}

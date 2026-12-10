@@ -9,6 +9,7 @@ from backend.app.core.database import SessionLocal
 from backend.app.core.models import Job, Execution
 from backend.app.engine.dynamic_runner import execute_job
 from backend.app.engine.conflict_detector import ConflictDetector
+from backend.app.engine.notification_dispatcher import notification_dispatcher
 
 logger = logging.getLogger("ExcelAutomation")
 
@@ -144,11 +145,12 @@ class WorkerQueue:
                 }
 
                 # Atualiza status no banco para 'running'
+                started_at = datetime.utcnow()
                 with SessionLocal() as db:
                     execution = db.query(Execution).filter(Execution.id == exec_id).first()
                     if execution:
                         execution.status = "running"
-                        execution.started_at = datetime.utcnow()
+                        execution.started_at = started_at
                         db.commit()
 
                 try:
@@ -193,6 +195,22 @@ class WorkerQueue:
                         )
                     except Exception as e:
                         logger.error(f"[WORKER-QUEUE] Erro no ConflictDetector após job #{job_id}: {e}", exc_info=True)
+
+                # Notificação WhatsApp (thread própria; nunca bloqueia nem derruba a fila do Excel)
+                if result.get("success"):
+                    try:
+                        notification_dispatcher.enqueue(
+                            job_id,
+                            exec_id,
+                            {
+                                "job_name": job_name,
+                                "duration": result.get("duration"),
+                                "started_at": started_at,
+                                "finished_local": datetime.now(),
+                            },
+                        )
+                    except Exception as e:
+                        logger.error(f"[WORKER-QUEUE] Falha ao agendar notificação WhatsApp do job #{job_id}: {e}", exc_info=True)
 
                 self._current_job = None
                 self._queue.task_done()

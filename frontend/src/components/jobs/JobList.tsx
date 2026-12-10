@@ -10,7 +10,8 @@ import {
   Calendar, 
   AlertTriangle,
   Copy,
-  CheckCircle2
+  CheckCircle2,
+  MessageCircle
 } from 'lucide-react';
 import { Job } from '../../types';
 import { DurationGauge } from './DurationGauge';
@@ -22,6 +23,8 @@ interface JobListProps {
   onDeleteJob: (job: Job) => void;
   onRunNow: (job: Job) => void;
   onToggleActive: (job: Job) => void;
+  /** Disponível apenas para administradores */
+  onConfigureWhatsApp?: (job: Job) => void;
 }
 
 export const JobList: React.FC<JobListProps> = ({
@@ -30,7 +33,8 @@ export const JobList: React.FC<JobListProps> = ({
   onEditJob,
   onDeleteJob,
   onRunNow,
-  onToggleActive
+  onToggleActive,
+  onConfigureWhatsApp
 }) => {
   const [copiedId, setCopiedId] = useState<number | null>(null);
 
@@ -159,6 +163,16 @@ export const JobList: React.FC<JobListProps> = ({
                     >
                       {job.is_active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     </button>
+
+                    {onConfigureWhatsApp && (
+                      <button
+                        onClick={() => onConfigureWhatsApp(job)}
+                        title="Notificação WhatsApp"
+                        className="p-1.5 rounded-lg text-xs font-medium border border-emerald-300 text-emerald-700 hover:bg-emerald-50 transition-colors shrink-0"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                      </button>
+                    )}
 
                     <button
                       onClick={() => onEditJob(job)}

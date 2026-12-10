@@ -11,6 +11,8 @@ import { LogTerminal } from './components/logs/LogTerminal';
 import { AlertsCenter } from './components/alerts/AlertsCenter';
 import { LoginPage } from './components/auth/LoginPage';
 import { UserManagement } from './components/users/UserManagement';
+import { WhatsAppCenter } from './components/whatsapp/WhatsAppCenter';
+import { JobNotificationModal } from './components/whatsapp/JobNotificationModal';
 import { Terminal } from 'lucide-react';
 
 export const App: React.FC = () => {
@@ -27,6 +29,9 @@ export const App: React.FC = () => {
   // Modal de formulário de Job
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingJob, setEditingJob] = useState<Job | null>(null);
+
+  // Modal de notificação WhatsApp (Apenas Administrador)
+  const [whatsAppJob, setWhatsAppJob] = useState<Job | null>(null);
 
   // Toast / feedback notification
   const [notification, setNotification] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -326,6 +331,7 @@ export const App: React.FC = () => {
             onDeleteJob={handleDeleteJob}
             onRunNow={handleRunNow}
             onToggleActive={handleToggleActive}
+            onConfigureWhatsApp={currentUser?.role === 'ADMIN' ? setWhatsAppJob : undefined}
           />
         )}
 
@@ -367,6 +373,9 @@ export const App: React.FC = () => {
         {activeTab === 'users' && currentUser?.role === 'ADMIN' && (
           <UserManagement currentUser={currentUser} />
         )}
+
+        {/* Aba de Notificações WhatsApp (Apenas Administrador) */}
+        {activeTab === 'whatsapp' && currentUser?.role === 'ADMIN' && <WhatsAppCenter />}
       </main>
 
       {/* Modal de Criação / Edição de Job */}
@@ -376,6 +385,15 @@ export const App: React.FC = () => {
         onSave={handleSaveJob}
         editingJob={editingJob}
       />
+
+      {/* Modal de Notificação WhatsApp por Job */}
+      {whatsAppJob && (
+        <JobNotificationModal
+          job={whatsAppJob}
+          onClose={() => setWhatsAppJob(null)}
+          onToast={showToast}
+        />
+      )}
     </div>
   );
 };

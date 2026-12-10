@@ -25,6 +25,8 @@ from backend.app.api.routes_logs import router as logs_router
 from backend.app.api.routes_system import router as system_router
 from backend.app.api.routes_auth import router as auth_router
 from backend.app.api.routes_users import router as users_router
+from backend.app.api.routes_whatsapp import router as whatsapp_router
+from backend.app.engine.notification_dispatcher import notification_dispatcher
 
 # Configuração do Logger
 def setup_logging():
@@ -79,7 +81,10 @@ async def lifespan(app: FastAPI):
     # 2. Inicia Worker de Fila Serializada (Concorrência = 1)
     worker_queue.start()
 
-    # 3. Inicia Agendador APScheduler
+    # 3. Inicia Dispatcher de notificações WhatsApp (thread própria)
+    notification_dispatcher.start()
+
+    # 4. Inicia Agendador APScheduler
     scheduler_service.start()
 
     yield
@@ -88,6 +93,7 @@ async def lifespan(app: FastAPI):
     app_logger.info(">>> Encerrando Agendador e Fila de Execução...")
     scheduler_service.shutdown()
     worker_queue.stop()
+    notification_dispatcher.stop()
     app_logger.info(">>> Servidor finalizado com sucesso.")
 
 
@@ -115,6 +121,7 @@ app.include_router(executions_router)
 app.include_router(alerts_router)
 app.include_router(logs_router)
 app.include_router(system_router)
+app.include_router(whatsapp_router)
 
 # Suporte condicional para servir o frontend compilado via Python (parametrizado via SERVE_STATIC no .env)
 FRONTEND_DIST = BASE_DIR / "frontend" / "dist"

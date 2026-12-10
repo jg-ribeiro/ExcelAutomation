@@ -7,7 +7,15 @@ import {
   LogEntry, 
   User, 
   AuthResponse, 
-  BootstrapStatus 
+  BootstrapStatus,
+  WhatsAppContact,
+  WhatsAppContactInput,
+  WhatsAppStatus,
+  WhatsAppGroup,
+  JobNotification,
+  JobNotificationInput,
+  NotificationDispatch,
+  PathCheck
 } from '../types';
 
 // Base URL dinâmica com suporte ao subdiretório de proxy reverso (ex: /excel-automation/)
@@ -61,6 +69,34 @@ async function customFetch(endpoint: string, options: RequestInit = {}): Promise
   }
 
   return response;
+}
+
+function jsonBody(method: string, data: unknown): RequestInit {
+  return {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  };
+}
+
+function formatApiError(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail;
+  // Erros de validação do FastAPI (422) chegam como lista de objetos { msg }
+  if (Array.isArray(detail)) {
+    const msgs = detail
+      .map((d: any) => (typeof d?.msg === 'string' ? d.msg.replace(/^Value error, /, '') : null))
+      .filter(Boolean);
+    if (msgs.length) return msgs.join(' | ');
+  }
+  return fallback;
+}
+
+async function jsonOrThrow<T>(res: Response, fallback: string): Promise<T> {
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(formatApiError(err.detail, fallback));
+  }
+  return res.json();
 }
 
 export const api = {
@@ -257,5 +293,60 @@ export const api = {
       throw new Error(err.detail || 'Falha ao alterar status do usuário');
     }
     return res.json();
+  },
+
+  // WhatsApp / Evolution API (Apenas Administrador)
+  async getWhatsAppStatus(): Promise<WhatsAppStatus> {
+    return jsonOrThrow(await customFetch('/whatsapp/status'), 'Falha ao consultar status do WhatsApp');
+  },
+
+  async getWhatsAppGroups(): Promise<WhatsAppGroup[]> {
+    return jsonOrThrow(await customFetch('/whatsapp/groups'), 'Falha ao listar grupos da instância');
+  },
+
+  async getWhatsAppContacts(): Promise<WhatsAppContact[]> {
+    return jsonOrThrow(await customFetch('/whatsapp/contacts'), 'Falha ao listar contatos');
+  },
+
+  async createWhatsAppContact(data: WhatsAppContactInput): Promise<WhatsAppContact> {
+    return jsonOrThrow(await customFetch('/whatsapp/contacts', jsonBody('POST', data)), 'Falha ao cadastrar contato');
+  },
+
+  async updateWhatsAppContact(id: number, data: Partial<WhatsAppContactInput>): Promise<WhatsAppContact> {
+    return jsonOrThrow(await customFetch(`/whatsapp/contacts/${id}`, jsonBody('PUT', data)), 'Falha ao atualizar contato');
+  },
+
+  async deleteWhatsAppContact(id: number): Promise<void> {
+    await jsonOrThrow(await customFetch(`/whatsapp/contacts/${id}`, { method: 'DELETE' }), 'Falha ao excluir contato');
+  },
+
+  async getJobNotification(jobId: number): Promise<JobNotification> {
+    return jsonOrThrow(await customFetch(`/whatsapp/jobs/${jobId}/notification`), 'Falha ao carregar notificação do job');
+  },
+
+  async saveJobNotification(jobId: number, data: JobNotificationInput): Promise<JobNotification> {
+    return jsonOrThrow(
+      await customFetch(`/whatsapp/jobs/${jobId}/notification`, jsonBody('PUT', data)),
+      'Falha ao salvar notificação do job'
+    );
+  },
+
+  async testJobNotification(jobId: number, messageId?: number): Promise<{ success: boolean; message: string }> {
+    const query = messageId != null ? `?message_id=${messageId}` : '';
+    return jsonOrThrow(
+      await customFetch(`/whatsapp/jobs/${jobId}/notification/test${query}`, { method: 'POST' }),
+      'Falha ao disparar envio de teste'
+    );
+  },
+
+  async validatePaths(paths: string[]): Promise<PathCheck[]> {
+    return jsonOrThrow(await customFetch('/whatsapp/validate-paths', jsonBody('POST', { paths })), 'Falha ao verificar caminhos');
+  },
+
+  async getNotificationDispatches(params?: { job_id?: number; limit?: number }): Promise<NotificationDispatch[]> {
+    const query = new URLSearchParams();
+    if (params?.job_id) query.append('job_id', params.job_id.toString());
+    if (params?.limit) query.append('limit', params.limit.toString());
+    return jsonOrThrow(await customFetch(`/whatsapp/dispatches?${query.toString()}`), 'Falha ao carregar histórico de envios');
   },
 };
