@@ -272,7 +272,7 @@ class NotificationDispatcher:
                     prepared.append({"type": "text", "text": text, "label": f"Bloco {idx} (texto)"})
                 continue
 
-            label = f"Bloco {idx} ({'imagem' if item.item_type == 'image' else 'PDF'})"
+            label = f"Bloco {idx} ({'imagem' if item.item_type == 'image' else 'documento'})"
             path = Path(item.content)
             try:
                 if not path.is_file():

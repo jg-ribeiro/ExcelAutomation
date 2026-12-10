@@ -36,7 +36,7 @@ USACUCAR2000\svc_giautomacao
 8. **Notificações WhatsApp (Evolution API)**:
    - Agenda global de contatos (pessoas e grupos), com importação dos grupos da instância.
    - Por planilha, o administrador cria **N mensagens**, cada uma com **seus próprios destinatários** (um Excel pode gerar N arquivos para N públicos).
-   - Cada mensagem é montada em blocos ordenados: **texto**, **imagem** e **PDF** (caminho do arquivo salvo pela macro + legenda opcional). É possível duplicar uma mensagem para reaproveitar a estrutura.
+   - Cada mensagem é montada em blocos ordenados: **texto**, **imagem** e **documento** — PDF, Excel, Word, CSV, ZIP etc. (caminho do arquivo salvo pela macro + legenda opcional). É possível duplicar uma mensagem para reaproveitar a estrutura.
    - Variáveis no texto/legenda: `{job}`, `{data}`, `{hora}`, `{duracao}`.
    - Disparo automático **somente após execução bem-sucedida**, numa thread própria (não atrasa a fila do Excel). Arquivo ausente é ignorado com aviso; arquivo não modificado durante a execução é enviado com aviso de possível desatualização.
    - Teste por mensagem ou de todas, e histórico de envios por mensagem/destinatário (aba **WhatsApp**, apenas ADMIN).

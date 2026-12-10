@@ -249,6 +249,10 @@ export const JobFormModal: React.FC<JobFormModalProps> = ({
                   </button>
                 ))}
               </div>
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                As execuções são alinhadas ao relógio (contadas a partir de 00:00): 30m roda às :00 e :30, 1h em toda hora
+                cheia, 2h às 00:00, 02:00, 04:00...
+              </p>
             </div>
           )}
 

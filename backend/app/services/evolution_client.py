@@ -21,6 +21,27 @@ from backend.app.core import config
 
 logger = logging.getLogger("ExcelAutomation")
 
+# Tipos MIME explícitos para os formatos mais comuns (o mimetypes do Windows depende do registro
+# e varia entre máquinas). Demais extensões: mimetypes ou application/octet-stream.
+KNOWN_MIMETYPES = {
+    ".pdf": "application/pdf",
+    ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ".xlsm": "application/vnd.ms-excel.sheet.macroEnabled.12",
+    ".xlsb": "application/vnd.ms-excel.sheet.binary.macroEnabled.12",
+    ".xls": "application/vnd.ms-excel",
+    ".csv": "text/csv",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".doc": "application/msword",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".txt": "text/plain",
+    ".zip": "application/zip",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+}
+
 # Limite de segurança para anexos (a Evolution/WhatsApp rejeitam arquivos muito grandes)
 MAX_MEDIA_BYTES = 60 * 1024 * 1024
 
@@ -138,9 +159,9 @@ class EvolutionClient:
         if size > MAX_MEDIA_BYTES:
             raise EvolutionError(f"Arquivo excede o limite de {MAX_MEDIA_BYTES // (1024 * 1024)} MB: {path.name}")
 
-        mimetype, _ = mimetypes.guess_type(path.name)
+        mimetype = KNOWN_MIMETYPES.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0]
         if not mimetype:
-            mimetype = "application/pdf" if mediatype == "document" else "image/png"
+            mimetype = "application/octet-stream" if mediatype == "document" else "image/png"
 
         payload: Dict[str, Any] = {
             "number": number,

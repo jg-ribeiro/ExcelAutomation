@@ -74,9 +74,9 @@ const ITEM_META: Record<NotificationItemType, { label: string; icon: React.React
     color: 'text-sky-700 bg-sky-50',
   },
   document: {
-    label: 'PDF',
+    label: 'Documento',
     icon: <FileText className="w-4 h-4" />,
-    placeholder: 'P:\\02 - Agrícola\\Placar\\Relatorios\\placar.pdf',
+    placeholder: 'P:\\02 - Agrícola\\Placar\\Relatorios\\placar.pdf  ou  ...\\placar.xlsx',
     color: 'text-rose-700 bg-rose-50',
   },
 };
@@ -323,12 +323,26 @@ const MessageCard: React.FC<MessageCardProps> = ({
                             </span>
                           </p>
                         )}
-                        <input
+                        <textarea
                           value={item.caption}
                           onChange={e => updateItem(item.key, { caption: e.target.value })}
-                          placeholder="Legenda (opcional) — ex: Placar de {data}"
-                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          rows={2}
+                          placeholder={'Legenda (opcional) — ex: *Placar de {data}*\nAtualizado às {hora}'}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
+                        <div className="flex flex-wrap gap-1">
+                          {PLACEHOLDERS.map(p => (
+                            <button
+                              key={p.token}
+                              type="button"
+                              onClick={() => updateItem(item.key, { caption: `${item.caption}${p.token}` })}
+                              className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-slate-100 text-slate-600 hover:bg-slate-200"
+                              title={`Inserir ${p.label} na legenda`}
+                            >
+                              + {p.token}
+                            </button>
+                          ))}
+                        </div>
                       </>
                     )}
                   </div>

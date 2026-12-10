@@ -77,11 +77,13 @@ class TestNormalization(unittest.TestCase):
 
     def test_item_extension_validation(self):
         NotificationItemIn(item_type="image", content=r"P:\x\grafico.PNG")
-        NotificationItemIn(item_type="document", content=r"P:\x\rel.pdf")
+        for ok in (r"P:\x\rel.pdf", r"P:\x\planilha.xlsx", r"\\srv\share\Moagem 2026.xlsm", r"P:\x\dados.csv", "P:/x/pacote.zip"):
+            NotificationItemIn(item_type="document", content=ok)
         with self.assertRaises(ValueError):
             NotificationItemIn(item_type="image", content=r"P:\x\rel.pdf")
-        with self.assertRaises(ValueError):
-            NotificationItemIn(item_type="document", content=r"P:\x\planilha.xlsx")
+        for bad in (r"P:\x\virus.exe", r"P:\x\script.PS1", r"P:\x\macro.vbs", r"P:\x\sem_extensao", r"P:\pasta.v2\arquivo"):
+            with self.assertRaises(ValueError, msg=bad):
+                NotificationItemIn(item_type="document", content=bad)
         with self.assertRaises(ValueError):
             NotificationItemIn(item_type="text", content="   ")
 
@@ -123,6 +125,21 @@ class TestEvolutionClientPayload(unittest.TestCase):
         self.assertEqual(body["fileName"], "relatorio.pdf")
         self.assertEqual(body["caption"], "Legenda")
         self.assertEqual(base64.b64decode(body["media"]), b"%PDF-1.4 teste")
+
+    def test_document_mimetypes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            expected = {
+                "a.xlsm": "application/vnd.ms-excel.sheet.macroEnabled.12",
+                "a.xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "a.CSV": "text/csv",
+                "a.qualquercoisa": "application/octet-stream",
+            }
+            for name, mime in expected.items():
+                f = Path(tmp) / name
+                f.write_bytes(b"x")
+                payload = EvolutionClient.build_media_payload("5516999998888", str(f), "document")
+                self.assertEqual(payload["mimetype"], mime, name)
+                self.assertEqual(payload["fileName"], name)
 
     def test_send_text_and_4xx_not_retried(self):
         calls = []

@@ -338,7 +338,10 @@ class SystemStatusOut(BaseModel):
 # ==========================================
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp")
-DOCUMENT_EXTENSIONS = (".pdf",)
+# Documentos: qualquer arquivo (PDF, Excel, Word, CSV, ZIP...), exceto executáveis/scripts
+BLOCKED_DOCUMENT_EXTENSIONS = (
+    ".exe", ".bat", ".cmd", ".com", ".msi", ".scr", ".dll", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".lnk",
+)
 
 
 def normalize_whatsapp_number(kind: str, raw: str) -> str:
@@ -408,8 +411,12 @@ class NotificationItemIn(BaseModel):
         lower = self.content.lower()
         if self.item_type == "image" and not lower.endswith(IMAGE_EXTENSIONS):
             raise ValueError(f"Imagem deve ter uma das extensões: {', '.join(IMAGE_EXTENSIONS)} ({self.content})")
-        if self.item_type == "document" and not lower.endswith(DOCUMENT_EXTENSIONS):
-            raise ValueError(f"Documento deve ser um arquivo PDF ({self.content})")
+        if self.item_type == "document":
+            name = re.split(r"[\\/]", lower)[-1]
+            if "." not in name.strip("."):
+                raise ValueError(f"Informe o caminho completo do arquivo, com extensão ({self.content})")
+            if lower.endswith(BLOCKED_DOCUMENT_EXTENSIONS):
+                raise ValueError(f"Tipo de arquivo não permitido por segurança ({self.content})")
         if self.caption is not None and not self.caption.strip():
             self.caption = None
         return self

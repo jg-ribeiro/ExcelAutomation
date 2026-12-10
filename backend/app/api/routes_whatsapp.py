@@ -201,7 +201,7 @@ def save_job_notification(
         if not m.contact_ids:
             raise HTTPException(status_code=400, detail=f"{label}: selecione ao menos um destinatário.")
         if not m.items:
-            raise HTTPException(status_code=400, detail=f"{label}: adicione ao menos um bloco (texto, imagem ou PDF).")
+            raise HTTPException(status_code=400, detail=f"{label}: adicione ao menos um bloco (texto, imagem ou documento).")
 
     cfg = db.query(JobNotificationConfig).filter(JobNotificationConfig.job_id == job.id).first()
     if not cfg:

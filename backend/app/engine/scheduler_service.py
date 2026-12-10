@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 import logging
 from typing import Optional, Dict, Any
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -10,6 +10,31 @@ from backend.app.core.models import Job
 from backend.app.engine.conflict_detector import parse_interval_to_seconds
 
 logger = logging.getLogger("ExcelAutomation")
+
+SECONDS_PER_DAY = 24 * 3600
+
+
+def aligned_interval_anchor(now: Optional[datetime] = None) -> datetime:
+    """
+    Âncora dos jobs de intervalo: meia-noite (horário local) do dia atual.
+
+    O APScheduler dispara em start_date + k * intervalo. Ancorando à meia-noite,
+    as execuções caem em horários "cheios" do relógio, independente de quando o
+    serviço subiu ou o job foi salvo:
+      10m -> hh:00, hh:10, hh:20 ...     30m -> hh:00, hh:30
+      1h  -> toda hora cheia            2h  -> 00:00, 02:00, 04:00 ...
+    """
+    now = now or datetime.now()
+    return now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+
+def describe_aligned_slots(seconds: int, anchor: datetime, count: int = 3) -> str:
+    """Texto com os próximos horários previstos (para log)."""
+    now = datetime.now()
+    elapsed = (now - anchor).total_seconds()
+    k = int(elapsed // seconds) + 1
+    slots = [anchor + timedelta(seconds=seconds * (k + i)) for i in range(count)]
+    return ", ".join(s.strftime("%H:%M") for s in slots)
 
 
 class SchedulerService:
@@ -83,9 +108,26 @@ class SchedulerService:
                 if not seconds or seconds < 30:
                     logger.error(f"[SCHEDULER] Intervalo inválido ou muito curto para Job #{job.id}: '{job.schedule_value}'")
                     return
-                trigger = IntervalTrigger(seconds=seconds)
-                self.scheduler.add_job(_trigger_action, trigger=trigger, id=job_tag, name=job.name)
-                logger.info(f"[SCHEDULER] Job #{job.id} ('{job.name}') agendado a cada {seconds}s ({job.schedule_value}).")
+                anchor = aligned_interval_anchor()
+                trigger = IntervalTrigger(seconds=seconds, start_date=anchor)
+                self.scheduler.add_job(
+                    _trigger_action,
+                    trigger=trigger,
+                    id=job_tag,
+                    name=job.name,
+                    coalesce=True,          # disparos perdidos (ex: VM suspensa) viram um só
+                    misfire_grace_time=60,
+                )
+                logger.info(
+                    f"[SCHEDULER] Job #{job.id} ('{job.name}') agendado a cada {job.schedule_value} "
+                    f"alinhado ao relógio. Próximos: {describe_aligned_slots(seconds, anchor)}."
+                )
+                if SECONDS_PER_DAY % seconds != 0:
+                    logger.warning(
+                        f"[SCHEDULER] Intervalo '{job.schedule_value}' do Job #{job.id} não divide 24h exatamente: "
+                        f"os horários ficam alinhados à meia-noite do dia em que o serviço iniciou e "
+                        f"se deslocam nos dias seguintes. Prefira 5m, 10m, 15m, 20m, 30m, 1h, 2h, 3h, 4h, 6h, 8h ou 12h."
+                    )
 
         except Exception as e:
             logger.error(f"[SCHEDULER] Falha ao configurar agendamento do Job #{job.id}: {e}", exc_info=True)
